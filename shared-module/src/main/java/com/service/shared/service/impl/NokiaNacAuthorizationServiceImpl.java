@@ -1,6 +1,7 @@
 package com.service.shared.service.impl;
 
 import com.service.shared.client.NokiaNacAuthorizationClient;
+import com.service.shared.constants.NokiaNacConstants;
 import com.service.shared.dto.GlobalResponse;
 import com.service.shared.dto.NokiaNacTokenRequestDTO;
 import com.service.shared.dto.NokiaNacTokenResponseDTO;
@@ -178,8 +179,8 @@ public class NokiaNacAuthorizationServiceImpl implements NokiaNacAuthorizationSe
             // Get authorization endpoint from metadata
             GlobalResponse metadataResponse = metadataService.getOAuthAuthorizationServer();
             
-            String authorizationEndpoint = "https://authorization.p-eu.rapidapi.com/oauth2/authorize";
-            
+            String authorizationEndpoint = NokiaNacConstants.AUTHORIZATION_BASE_URL + NokiaNacConstants.OAUTH2_AUTHORIZE_PATH;
+
             if (metadataResponse != null && metadataResponse.getData() != null) {
                 // Extract authorization endpoint from metadata if available
                 // For now, use default endpoint

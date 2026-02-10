@@ -2,7 +2,9 @@ package com.service.locationservice.client.impl;
 
 import com.service.locationservice.client.NokiaNocLocationRetrievalClient;
 import com.service.shared.dto.request.LocationRetrievalDTO;
+import com.service.shared.constants.NokiaNacConstants;
 import com.service.shared.service.NokiaNacTokenManager;
+import com.service.shared.util.ClientUtil;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.annotation.Qualifier;
@@ -24,11 +26,10 @@ import java.util.Map;
 @Slf4j
 public class NokiaNocLocationRetrievalClientImpl implements NokiaNocLocationRetrievalClient {
 
-    private static final String BASE_URL = "https://location-retrieval.p-eu.rapidapi.com";
+    private static final String BASE_URL = "https://" + NokiaNacConstants.LOCATION_RETRIEVAL_HOST;
     private static final String LOCATION_RETRIEVAL_PATH = BASE_URL + "/v0/retrieve";
     private static final Duration RETRY_DELAY = Duration.ofSeconds(2);
-    // RapidAPI host header format: {service}.nokia.rapidapi.com or {service}.p-eu.rapidapi.com
-    private static final String HOST = "location-retrieval.nokia.rapidapi.com";
+    private static final String HOST = NokiaNacConstants.LOCATION_RETRIEVAL_HOST;
 
 
     private final WebClient webClient;
@@ -100,15 +101,10 @@ public class NokiaNocLocationRetrievalClientImpl implements NokiaNocLocationRetr
                 })
                 .build();
         
-        // Get OAuth2 access token
         String accessToken = tokenManager.getAccessToken();
-        
-        return locationWebClient.post()
-                .uri(LOCATION_RETRIEVAL_PATH)
-                .header("X-RapidAPI-Key", apiKey)
-                .header("X-RapidAPI-Host", HOST)
-                .header("Authorization", "Bearer " + accessToken)
-                .header("Content-Type", "application/json")
+        return ((org.springframework.web.reactive.function.client.WebClient.RequestBodySpec) ClientUtil.withOptionalAuth(
+                locationWebClient.post().uri(LOCATION_RETRIEVAL_PATH).header("X-RapidAPI-Key", apiKey).header("X-RapidAPI-Host", HOST).header("Content-Type", "application/json"),
+                accessToken))
                 .bodyValue(request)
                 .retrieve()
                 .onStatus(HttpStatusCode::isError, this::handleError)

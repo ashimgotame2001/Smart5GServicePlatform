@@ -1,0 +1,12 @@
+# Dashboard provisioning (optional). Add JSON dashboards under default/ or named folders.
+apiVersion: 1
+
+providers:
+  - name: 'default'
+    orgId: 1
+    folder: ''
+    type: file
+    disableDeletion: false
+    updateIntervalSeconds: 30
+    options:
+      path: /etc/grafana/provisioning/dashboards/default

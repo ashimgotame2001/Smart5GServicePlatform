@@ -1,6 +1,7 @@
 package com.service.shared.service;
 
 import com.service.shared.client.NokiaNacClientCredentialsClient;
+import com.service.shared.constants.NokiaNacConstants;
 import com.service.shared.dto.NokiaNacClientCredentialsDTO;
 import com.service.shared.dto.NokiaNacTokenResponseDTO;
 import lombok.RequiredArgsConstructor;
@@ -14,9 +15,10 @@ import java.time.LocalDateTime;
 import java.util.concurrent.locks.ReentrantLock;
 
 /**
- * Token Manager for Nokia NAC OAuth2 tokens
- * Manages token lifecycle: acquisition, caching, and refresh
- * Dynamically retrieves client credentials from Nokia NAC authorization server
+ * Token Manager for Nokia NAC OAuth2 tokens.
+ * Manages token lifecycle: acquisition, caching, and refresh.
+ * Dynamically retrieves client credentials from Nokia NAC authorization server.
+ * Aligned with Nokia NAC docs: https://networkascode.nokia.io/docs
  */
 @Slf4j
 @Service
@@ -26,8 +28,12 @@ public class NokiaNacTokenManager {
     private final NokiaNacAuthorizationService authorizationService;
     private final NokiaNacClientCredentialsClient clientCredentialsClient;
 
-    @Value("${nokia.nac.scope:read write}")
+    @Value("${nokia.nac.scope:" + NokiaNacConstants.DEFAULT_SCOPE + "}")
     private String scope;
+
+    /** When false, OAuth2 token/credentials are not used; getAccessToken() returns null. */
+    @Value("${nokia.nac.auth-enabled:false}")
+    private boolean authEnabled;
 
     // Client credentials cache (retrieved dynamically)
     private volatile NokiaNacClientCredentialsDTO cachedCredentials;
@@ -104,11 +110,15 @@ public class NokiaNacTokenManager {
     }
 
     /**
-     * Get a valid access token
-     * Returns cached token if valid, otherwise fetches a new one
-     * Dynamically retrieves client credentials if needed
+     * Get a valid access token, or null if Nokia NAC authorization is disabled.
+     * When nokia.nac.auth-enabled=false, returns null (no credentials/token calls).
+     * Callers should only add Authorization header when the return value is non-null.
      */
     public String getAccessToken() {
+        if (!authEnabled) {
+            log.debug("Nokia NAC authorization is disabled; not requesting token");
+            return null;
+        }
         tokenLock.lock();
         try {
             // Check if we have a valid cached token

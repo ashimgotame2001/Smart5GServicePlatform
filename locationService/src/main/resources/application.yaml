@@ -53,6 +53,7 @@ server:
 # Nokia Network as Code Configuration (RapidAPI)
 nokia:
   nac:
+    auth-enabled: false
     base-url: https://network-as-code.p-eu.rapidapi.com
     rapidapi-key: c5cd88f861msh99ff63cc93e6945p13e42ajsn6dee49b8bb70
     rapidapi-host: network-as-code.nokia.rapidapi.com
@@ -76,6 +77,20 @@ management:
     metrics:
       export:
         enabled: true
+  tracing:
+    export:
+      enabled: true
+    sampling:
+      probability: 1.0
+  opentelemetry:
+    tracing:
+      export:
+        otlp:
+          endpoint: http://localhost:4318/v1/traces
+  otlp:
+    metrics:
+      export:
+        enabled: false
 
 # Logging
 logging:

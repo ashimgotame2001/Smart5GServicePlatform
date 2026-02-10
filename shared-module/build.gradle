@@ -49,6 +49,11 @@ dependencies {
     // OAuth2 Resource Server
     implementation 'org.springframework.boot:spring-boot-starter-oauth2-resource-server'
     
+    // OpenTelemetry tracing (OTLP export to Jaeger on 4317/4318)
+    implementation 'org.springframework.boot:spring-boot-starter-opentelemetry'
+    // Bridge Micrometer Observation -> OpenTelemetry so ObservationRegistry creates OTLP spans
+    implementation 'io.micrometer:micrometer-tracing-bridge-otel'
+    
     // Lombok
     compileOnly 'org.projectlombok:lombok'
     annotationProcessor 'org.projectlombok:lombok'

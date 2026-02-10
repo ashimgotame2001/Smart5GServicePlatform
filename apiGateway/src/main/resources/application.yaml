@@ -1,6 +1,7 @@
 spring:
   application:
-    name: apiGateway
+    # Used as service name in Jaeger/OpenTelemetry
+    name: api-gateway
   
   web:
     resources:
@@ -152,6 +153,20 @@ management:
     export:
       prometheus:
         enabled: true
+  tracing:
+    export:
+      enabled: true
+    sampling:
+      probability: 1.0
+  opentelemetry:
+    tracing:
+      export:
+        otlp:
+          endpoint: http://localhost:4318/v1/traces
+  otlp:
+    metrics:
+      export:
+        enabled: false
 
 # Resilience4j Configuration
 resilience4j:

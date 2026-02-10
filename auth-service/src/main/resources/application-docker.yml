@@ -1,0 +1,7 @@
+# Docker profile: reach Jaeger on host (containers use host.docker.internal) — Spring Boot 4 property
+management:
+  opentelemetry:
+    tracing:
+      export:
+        otlp:
+          endpoint: http://host.docker.internal:4318/v1/traces

@@ -1,0 +1,93 @@
+# Docker Compose profile: OAuth2 issuer, route URIs, and Jaeger OTLP on host — Spring Boot 4 property
+management:
+  opentelemetry:
+    tracing:
+      export:
+        otlp:
+          endpoint: http://host.docker.internal:4318/v1/traces
+
+spring:
+  security:
+    oauth2:
+      resourceserver:
+        jwt:
+          issuer-uri: http://auth-service:8085
+  cloud:
+    gateway:
+      routes:
+        - id: auth-service
+          uri: http://auth-service:8085
+          predicates:
+            - Path=/auth/**
+          filters:
+            - StripPrefix=0
+        - id: auth-service-jwks
+          uri: http://auth-service:8085
+          predicates:
+            - Path=/.well-known/**
+          filters:
+            - name: CircuitBreaker
+              args:
+                name: authCircuitBreaker
+                fallbackUri: forward:/fallback/auth
+            - StripPrefix=0
+        - id: connectivity-service
+          uri: http://connectivity-service:8081
+          predicates:
+            - Path=/connectivity/**
+          filters:
+            - name: CircuitBreaker
+              args:
+                name: connectivityCircuitBreaker
+                fallbackUri: forward:/fallback/connectivity
+            - StripPrefix=0
+        - id: identification-service
+          uri: http://identification-service:8082
+          predicates:
+            - Path=/identification/**
+          filters:
+            - name: CircuitBreaker
+              args:
+                name: identificationCircuitBreaker
+                fallbackUri: forward:/fallback/identification
+            - StripPrefix=0
+        - id: location-service
+          uri: http://location-service:8083
+          predicates:
+            - Path=/location/**
+          filters:
+            - name: CircuitBreaker
+              args:
+                name: locationCircuitBreaker
+                fallbackUri: forward:/fallback/location
+            - StripPrefix=0
+        - id: device-management-service
+          uri: http://device-management-service:8084
+          predicates:
+            - Path=/device/**
+          filters:
+            - name: CircuitBreaker
+              args:
+                name: deviceCircuitBreaker
+                fallbackUri: forward:/fallback/device
+            - StripPrefix=0
+        - id: decision-engine-service
+          uri: http://decision-engine-service:8086
+          predicates:
+            - Path=/decision-engine/**
+          filters:
+            - name: CircuitBreaker
+              args:
+                name: decisionEngineCircuitBreaker
+                fallbackUri: forward:/fallback/decision-engine
+            - StripPrefix=0
+        - id: nokia-nac-metadata
+          uri: http://connectivity-service:8081
+          predicates:
+            - Path=/nokia-nac/**
+          filters:
+            - name: CircuitBreaker
+              args:
+                name: connectivityCircuitBreaker
+                fallbackUri: forward:/fallback/connectivity
+            - StripPrefix=0

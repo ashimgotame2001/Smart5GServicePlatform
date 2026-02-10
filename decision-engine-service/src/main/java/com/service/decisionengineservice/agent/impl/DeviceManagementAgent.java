@@ -34,7 +34,7 @@ public class DeviceManagementAgent extends BaseAgent {
         this.decisionEngine = decisionEngine;
         this.internalServiceClient = internalServiceClient;
         setPriority(5);
-        setExecutionInterval(120); // Run every 2 minutes
+        setExecutionInterval(120);
     }
     
     @Override

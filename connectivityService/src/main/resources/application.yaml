@@ -59,6 +59,7 @@ server:
 # Nokia Network as Code Configuration (RapidAPI)
 nokia:
   nac:
+    auth-enabled: false
     base-url: https://network-as-code.p-eu.rapidapi.com
     rapidapi-key: c5cd88f861msh99ff63cc93e6945p13e42ajsn6dee49b8bb70
     rapidapi-host: network-as-code.nokia.rapidapi.com
@@ -82,6 +83,21 @@ management:
     metrics:
       export:
         enabled: true
+  # OpenTelemetry tracing → Jaeger (OTLP HTTP on 4318) — Spring Boot 4 uses management.opentelemetry.tracing.export.otlp.endpoint
+  tracing:
+    export:
+      enabled: true
+    sampling:
+      probability: 1.0
+  opentelemetry:
+    tracing:
+      export:
+        otlp:
+          endpoint: http://localhost:4318/v1/traces
+  otlp:
+    metrics:
+      export:
+        enabled: false   # use Prometheus scrape; Jaeger does not serve /v1/metrics
 
 # Logging
 logging:

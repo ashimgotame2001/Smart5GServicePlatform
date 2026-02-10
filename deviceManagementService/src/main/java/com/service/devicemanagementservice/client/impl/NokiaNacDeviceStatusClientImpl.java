@@ -5,6 +5,7 @@ import com.service.shared.dto.CreateDeviceStatusSubscriptionDTO;
 import com.service.shared.dto.DeviceConnectivityStatusDTO;
 import com.service.shared.exception.GlobalException;
 import com.service.shared.service.NokiaNacTokenManager;
+import com.service.shared.util.ClientUtil;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.annotation.Qualifier;
@@ -70,14 +71,10 @@ public class NokiaNacDeviceStatusClientImpl implements NokiaNacDeviceStatusClien
 
         log.debug("Fetching device connectivity status for device: {}", status.getPhoneNumber());
 
-        // Get OAuth2 access token
         String accessToken = tokenManager.getAccessToken();
-        
-        return webClient.post()
-                .uri(CONNECTIVITY_STATUS_PATH)
-                .header("X-RapidAPI-Key", apiKey)
-                .header("X-RapidAPI-Host", host)
-                .header("Authorization", "Bearer " + accessToken)
+        return ((org.springframework.web.reactive.function.client.WebClient.RequestBodySpec) ClientUtil.withOptionalAuth(
+                webClient.post().uri(CONNECTIVITY_STATUS_PATH).header("X-RapidAPI-Key", apiKey).header("X-RapidAPI-Host", host),
+                accessToken))
                 .bodyValue(status)
                 .retrieve()
                 .onStatus(HttpStatusCode::isError, this::handleError)
@@ -111,14 +108,10 @@ public class NokiaNacDeviceStatusClientImpl implements NokiaNacDeviceStatusClien
 
         log.debug("Fetching device roaming status for device: {}", status.getPhoneNumber());
 
-        // Get OAuth2 access token
         String accessToken = tokenManager.getAccessToken();
-        
-        return webClient.post()
-                .uri(ROAMING_STATUS_PATH)
-                .header("X-RapidAPI-Key", apiKey)
-                .header("X-RapidAPI-Host", host)
-                .header("Authorization", "Bearer " + accessToken)
+        return ((org.springframework.web.reactive.function.client.WebClient.RequestBodySpec) ClientUtil.withOptionalAuth(
+                webClient.post().uri(ROAMING_STATUS_PATH).header("X-RapidAPI-Key", apiKey).header("X-RapidAPI-Host", host),
+                accessToken))
                 .bodyValue(status)
                 .retrieve()
                 .onStatus(HttpStatusCode::isError, this::handleError)
@@ -145,14 +138,10 @@ public class NokiaNacDeviceStatusClientImpl implements NokiaNacDeviceStatusClien
     public Mono<Map<String, Object>> getAllSubscription() {
         log.debug("Fetching all device status subscriptions");
 
-        // Get OAuth2 access token
         String accessToken = tokenManager.getAccessToken();
-        
-        return webClient.get()
-                .uri(SUBSCRIPTIONS_PATH)
-                .header("X-RapidAPI-Key", apiKey)
-                .header("X-RapidAPI-Host", host)
-                .header("Authorization", "Bearer " + accessToken)
+        return ClientUtil.withOptionalAuth(
+                webClient.get().uri(SUBSCRIPTIONS_PATH).header("X-RapidAPI-Key", apiKey).header("X-RapidAPI-Host", host),
+                accessToken)
                 .retrieve()
                 .onStatus(HttpStatusCode::isError, this::handleError)
                 .bodyToMono(Object.class)
@@ -204,14 +193,10 @@ public class NokiaNacDeviceStatusClientImpl implements NokiaNacDeviceStatusClien
                 request.getSubscriptionDetail().getDevice() != null ?
                 request.getSubscriptionDetail().getDevice().getPhoneNumber() : "unknown");
 
-        // Get OAuth2 access token
         String accessToken = tokenManager.getAccessToken();
-        
-        return webClient.post()
-                .uri(SUBSCRIPTIONS_PATH)
-                .header("X-RapidAPI-Key", apiKey)
-                .header("X-RapidAPI-Host", host)
-                .header("Authorization", "Bearer " + accessToken)
+        return ((org.springframework.web.reactive.function.client.WebClient.RequestBodySpec) ClientUtil.withOptionalAuth(
+                webClient.post().uri(SUBSCRIPTIONS_PATH).header("X-RapidAPI-Key", apiKey).header("X-RapidAPI-Host", host),
+                accessToken))
                 .bodyValue(request)
                 .retrieve()
                 .onStatus(HttpStatusCode::isError, this::handleError)
@@ -245,14 +230,10 @@ public class NokiaNacDeviceStatusClientImpl implements NokiaNacDeviceStatusClien
 
         log.debug("Fetching subscription with ID: {}", subscriptionId);
 
-        // Get OAuth2 access token
         String accessToken = tokenManager.getAccessToken();
-        
-        return webClient.get()
-                .uri(SUBSCRIPTIONS_PATH + "/{id}", subscriptionId)
-                .header("X-RapidAPI-Key", apiKey)
-                .header("X-RapidAPI-Host", host)
-                .header("Authorization", "Bearer " + accessToken)
+        return ClientUtil.withOptionalAuth(
+                webClient.get().uri(SUBSCRIPTIONS_PATH + "/{id}", subscriptionId).header("X-RapidAPI-Key", apiKey).header("X-RapidAPI-Host", host),
+                accessToken)
                 .retrieve()
                 .onStatus(HttpStatusCode::isError, this::handleError)
                 .bodyToMono(Map.class)

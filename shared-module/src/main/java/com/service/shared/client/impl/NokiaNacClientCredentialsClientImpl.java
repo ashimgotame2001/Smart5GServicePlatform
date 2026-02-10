@@ -1,6 +1,7 @@
 package com.service.shared.client.impl;
 
 import com.service.shared.client.NokiaNacClientCredentialsClient;
+import com.service.shared.constants.NokiaNacConstants;
 import com.service.shared.dto.NokiaNacClientCredentialsDTO;
 import com.service.shared.exception.GlobalException;
 import lombok.extern.slf4j.Slf4j;
@@ -20,15 +21,16 @@ import java.net.URI;
 import java.time.Duration;
 
 /**
- * Implementation of Nokia NAC Client Credentials Client
- * Retrieves client_id and client_secret from Nokia NAC authorization server
+ * Implementation of Nokia NAC Client Credentials Client.
+ * Retrieves client_id and client_secret from Nokia NAC authorization server.
+ * Aligned with Nokia NAC docs: https://networkascode.nokia.io/docs
  */
 @Slf4j
 @Component
 public class NokiaNacClientCredentialsClientImpl implements NokiaNacClientCredentialsClient {
 
-    private static final String CLIENT_CREDENTIALS_ENDPOINT = "https://nac-authorization-server.p-eu.rapidapi.com/auth/clientcredentials";
-    private static final String RAPIDAPI_HOST = "nac-authorization-server.nokia.rapidapi.com";
+    private static final String CLIENT_CREDENTIALS_ENDPOINT = NokiaNacConstants.NAC_AUTH_SERVER_BASE_URL + NokiaNacConstants.AUTH_CLIENT_CREDENTIALS_PATH;
+    private static final String RAPIDAPI_HOST = NokiaNacConstants.NAC_AUTHORIZATION_SERVER_HOST;
     private static final Duration RETRY_DELAY = Duration.ofSeconds(2);
     
     private final WebClient webClient;
@@ -70,16 +72,29 @@ public class NokiaNacClientCredentialsClientImpl implements NokiaNacClientCreden
                 throwable instanceof DecodingException) {
             return false;
         }
-        
+
+        if (throwable instanceof GlobalException globalException) {
+            Integer code = globalException.getErrorCode();
+            if (code != null && code == HttpStatus.TOO_MANY_REQUESTS.value()) {
+                return false;
+            }
+            if (code != null && code >= 400 && code < 500 && code != HttpStatus.REQUEST_TIMEOUT.value()) {
+                return false;
+            }
+        }
+
         if (throwable instanceof WebClientResponseException webClientException) {
             HttpStatusCode statusCode = webClientException.getStatusCode();
             if (statusCode != null) {
+                if (statusCode.value() == HttpStatus.TOO_MANY_REQUESTS.value()) {
+                    return false;
+                }
                 return statusCode.is5xxServerError() ||
                         statusCode.value() == HttpStatus.REQUEST_TIMEOUT.value() ||
                         statusCode.value() == HttpStatus.SERVICE_UNAVAILABLE.value();
             }
         }
-        
+
         return !(throwable instanceof DecodingException);
     }
     
@@ -125,37 +140,48 @@ public class NokiaNacClientCredentialsClientImpl implements NokiaNacClientCreden
     }
     
     /**
-     * Handle HTTP error responses with detailed logging
+     * Handle HTTP error responses with detailed logging.
+     * For 429, use a clear rate-limit message and do not replace with "Unable to read error response".
      */
     private Mono<? extends Throwable> handleError(ClientResponse response) {
         HttpStatusCode statusCode = response.statusCode();
-        
+        int statusValue = response.statusCode().value();
+
         return response.bodyToMono(String.class)
                 .defaultIfEmpty("No error body")
                 .flatMap(errorBody -> {
                     log.error("Nokia NAC Client Credentials API error - Status: {}, Body: {}, Headers: {}",
                             statusCode, errorBody, response.headers().asHttpHeaders());
-                    
-                    String errorMessage = String.format(
-                            "Nokia NAC Client Credentials API error [%s]: %s",
-                            statusCode,
-                            errorBody.length() > 200 ? errorBody.substring(0, 200) + "..." : errorBody
-                    );
-                    
-                    GlobalException exception = new GlobalException(
-                            statusCode.value(),
-                            errorMessage
-                    );
+
+                    String errorMessage;
+                    if (statusValue == HttpStatus.TOO_MANY_REQUESTS.value()) {
+                        String retryAfter = response.headers().asHttpHeaders().getFirst("Retry-After");
+                        errorMessage = String.format(
+                                "Nokia NAC Client Credentials API error [429 TOO_MANY_REQUESTS]: Rate limited. %s. Wait before retrying.%s",
+                                errorBody.length() > 200 ? errorBody.substring(0, 200) + "..." : errorBody,
+                                retryAfter != null ? " Retry-After: " + retryAfter + " seconds." : ""
+                        );
+                    } else {
+                        errorMessage = String.format(
+                                "Nokia NAC Client Credentials API error [%s]: %s",
+                                statusCode,
+                                errorBody.length() > 200 ? errorBody.substring(0, 200) + "..." : errorBody
+                        );
+                    }
+
+                    GlobalException exception = new GlobalException(statusValue, errorMessage);
                     return Mono.<Throwable>error(exception);
                 })
                 .onErrorResume(throwable -> {
+                    if (throwable instanceof GlobalException) {
+                        return Mono.error(throwable);
+                    }
                     log.error("Failed to read error response body", throwable);
-                    GlobalException exception = new GlobalException(
-                            statusCode.value(),
+                    return Mono.error(new GlobalException(
+                            statusValue,
                             String.format("Nokia NAC Client Credentials API error [%s]: Unable to read error response", statusCode),
                             throwable
-                    );
-                    return Mono.<Throwable>error(exception);
+                    ));
                 });
     }
 }

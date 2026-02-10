@@ -1,6 +1,7 @@
 package com.service.shared.client.impl;
 
 import com.service.shared.client.NokiaNacAuthorizationClient;
+import com.service.shared.constants.NokiaNacConstants;
 import com.service.shared.dto.NokiaNacTokenRequestDTO;
 import com.service.shared.dto.NokiaNacTokenResponseDTO;
 import com.service.shared.exception.GlobalException;
@@ -25,8 +26,9 @@ import java.net.URI;
 import java.time.Duration;
 
 /**
- * Implementation of Nokia NAC Authorization Client
- * Handles OAuth2 token requests to Nokia NAC authorization server
+ * Implementation of Nokia NAC Authorization Client.
+ * Handles OAuth2 token requests to Nokia NAC authorization server.
+ * Aligned with Nokia NAC docs: https://networkascode.nokia.io/docs
  */
 @Slf4j
 @Component
@@ -76,35 +78,66 @@ public class NokiaNacAuthorizationClientImpl implements NokiaNacAuthorizationCli
                 throwable instanceof DecodingException) {
             return false;
         }
-        
+
+        // Do not retry on 429 (Too Many Requests) - immediate retries worsen rate limiting
+        if (throwable instanceof GlobalException globalException) {
+            Integer code = globalException.getErrorCode();
+            if (code != null && code == HttpStatus.TOO_MANY_REQUESTS.value()) {
+                log.warn("Rate limited (429); not retrying to avoid further throttling");
+                return false;
+            }
+            // Do not retry on other 4xx client errors (except 408 Request Timeout)
+            if (code != null && code >= 400 && code < 500 && code != HttpStatus.REQUEST_TIMEOUT.value()) {
+                return false;
+            }
+        }
+
         if (throwable instanceof WebClientResponseException webClientException) {
             HttpStatusCode statusCode = webClientException.getStatusCode();
             if (statusCode != null) {
+                if (statusCode.value() == HttpStatus.TOO_MANY_REQUESTS.value()) {
+                    return false;
+                }
                 return statusCode.is5xxServerError() ||
                         statusCode.value() == HttpStatus.REQUEST_TIMEOUT.value() ||
                         statusCode.value() == HttpStatus.SERVICE_UNAVAILABLE.value();
             }
         }
-        
+
         return !(throwable instanceof DecodingException);
     }
     
     /**
-     * Get token endpoint URL from authorization server metadata
-     * In production, this should be retrieved from the metadata endpoint
+     * Get token endpoint URL and X-RapidAPI-Host from authorization server URL.
+     * RapidAPI expects X-RapidAPI-Host to match the API host (per Nokia NAC / RapidAPI).
      */
     private String getTokenEndpoint() {
-        // Default token endpoint - should be retrieved from metadata in production
         if (authorizationServerUrl != null && !authorizationServerUrl.isEmpty()) {
-            // Try both /token and /oauth2/token paths
-            String endpoint = authorizationServerUrl + "/token";
+            String endpoint = authorizationServerUrl.replaceAll("/$", "") + NokiaNacConstants.TOKEN_PATH;
             log.debug("Using token endpoint: {}", endpoint);
             return endpoint;
         }
-        // Fallback to a default endpoint structure
-        String fallbackEndpoint = "https://authorization.p-eu.rapidapi.com/token";
+        String fallbackEndpoint = NokiaNacConstants.AUTHORIZATION_BASE_URL + NokiaNacConstants.TOKEN_PATH;
         log.debug("Using fallback token endpoint: {}", fallbackEndpoint);
         return fallbackEndpoint;
+    }
+
+    /**
+     * Get X-RapidAPI-Host for the token endpoint. Must match the token URL host for RapidAPI.
+     */
+    private String getTokenEndpointHost() {
+        if (authorizationServerUrl != null && !authorizationServerUrl.isEmpty()) {
+            try {
+                String host = URI.create(authorizationServerUrl).getHost();
+                if (host != null && !host.isEmpty()) {
+                    log.debug("Using token endpoint host: {}", host);
+                    return host;
+                }
+            } catch (Exception e) {
+                log.warn("Could not parse host from authorization-server-url: {}", authorizationServerUrl, e);
+            }
+        }
+        return NokiaNacConstants.AUTHORIZATION_HOST;
     }
     
     @Override
@@ -188,14 +221,15 @@ public class NokiaNacAuthorizationClientImpl implements NokiaNacAuthorizationCli
     
     private Mono<NokiaNacTokenResponseDTO> requestTokenInternal(MultiValueMap<String, String> formData) {
         String tokenEndpoint = getTokenEndpoint();
-        
-        log.debug("Making token request to: {} with grant_type: {}", tokenEndpoint, formData.getFirst("grant_type"));
-        
+        String tokenHost = getTokenEndpointHost();
+
+        log.debug("Making token request to: {} (X-RapidAPI-Host: {}) with grant_type: {}", tokenEndpoint, tokenHost, formData.getFirst("grant_type"));
+
         return webClient.post()
                 .uri(URI.create(tokenEndpoint))
                 .contentType(MediaType.APPLICATION_FORM_URLENCODED)
                 .header("X-RapidAPI-Key", apiKey)
-                .header("X-RapidAPI-Host", "authorization.nokia.rapidapi.com")
+                .header("X-RapidAPI-Host", tokenHost)
                 .body(BodyInserters.fromFormData(formData))
                 .retrieve()
                 .onStatus(HttpStatusCode::isError, this::handleError)
@@ -221,21 +255,32 @@ public class NokiaNacAuthorizationClientImpl implements NokiaNacAuthorizationCli
      */
     private Mono<? extends Throwable> handleError(ClientResponse response) {
         HttpStatusCode statusCode = response.statusCode();
-        
+        int statusValue = response.statusCode().value();
+
         return response.bodyToMono(String.class)
                 .defaultIfEmpty("No error body")
                 .flatMap(errorBody -> {
                     log.error("Nokia NAC Authorization API error - Status: {}, Body: {}, Headers: {}",
                             statusCode, errorBody, response.headers().asHttpHeaders());
-                    
-                    String errorMessage = String.format(
-                            "Nokia NAC Authorization API error [%s]: %s",
-                            statusCode,
-                            errorBody.length() > 200 ? errorBody.substring(0, 200) + "..." : errorBody
-                    );
-                    
+
+                    String errorMessage;
+                    if (statusValue == HttpStatus.TOO_MANY_REQUESTS.value()) {
+                        String retryAfter = response.headers().asHttpHeaders().getFirst("Retry-After");
+                        errorMessage = String.format(
+                                "Nokia NAC Authorization API error [429 TOO_MANY_REQUESTS]: Rate limited. %s. Wait before retrying.%s",
+                                errorBody.length() > 200 ? errorBody.substring(0, 200) + "..." : errorBody,
+                                retryAfter != null ? " Retry-After: " + retryAfter + " seconds." : ""
+                        );
+                    } else {
+                        errorMessage = String.format(
+                                "Nokia NAC Authorization API error [%s]: %s",
+                                statusCode,
+                                errorBody.length() > 200 ? errorBody.substring(0, 200) + "..." : errorBody
+                        );
+                    }
+
                     GlobalException exception = new GlobalException(
-                            statusCode.value(),
+                            statusValue,
                             errorMessage
                     );
                     return Mono.<Throwable>error(exception);
@@ -243,7 +288,7 @@ public class NokiaNacAuthorizationClientImpl implements NokiaNacAuthorizationCli
                 .onErrorResume(throwable -> {
                     log.error("Failed to read error response body", throwable);
                     GlobalException exception = new GlobalException(
-                            statusCode.value(),
+                            statusValue,
                             String.format("Nokia NAC Authorization API error [%s]: Unable to read error response", statusCode),
                             throwable
                     );

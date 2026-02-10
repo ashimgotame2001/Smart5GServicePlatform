@@ -1,0 +1,27 @@
+# Docker Compose profile: internal service URLs + Jaeger OTLP on host
+management:
+  opentelemetry:
+    tracing:
+      export:
+        otlp:
+          endpoint: http://host.docker.internal:4318/v1/traces
+
+spring:
+  security:
+    oauth2:
+      resourceserver:
+        jwt:
+          issuer-uri: http://auth-service:8085
+
+# Internal Services Configuration (Docker network)
+services:
+  connectivity:
+    base-url: http://connectivity-service:8081
+  identification:
+    base-url: http://identification-service:8082
+  location:
+    base-url: http://location-service:8083
+  device-management:
+    base-url: http://device-management-service:8084
+  auth:
+    base-url: http://auth-service:8085

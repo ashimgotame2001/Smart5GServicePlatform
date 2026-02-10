@@ -1,10 +1,12 @@
 package com.service.connectivityservice.client.impl;
 
 import com.service.connectivityservice.client.NokiaNacQosClient;
+import com.service.shared.constants.NokiaNacConstants;
 import com.service.shared.dto.request.CreateSessionRequestDTO;
 import com.service.shared.dto.request.DeviceRequestDTO;
 import com.service.shared.exception.GlobalException;
 import com.service.shared.service.NokiaNacTokenManager;
+import com.service.shared.util.ClientUtil;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.annotation.Qualifier;
@@ -23,14 +25,15 @@ import java.time.Duration;
 import java.util.Map;
 
 /**
- * Implementation of Nokia Network as Code API client
- * Handles Quality of Service on Demand (QoD) session management
+ * Implementation of Nokia Network as Code API client.
+ * Handles Quality of Service on Demand (QoD) session management.
+ * Aligned with Nokia NAC docs: https://networkascode.nokia.io/docs/quality-on-demand/qod-sessions
  */
 @Slf4j
 @Service
 public class NokiaNacQosClientImpl implements NokiaNacQosClient {
 
-    private static final String QOD_SESSIONS_PATH = "/qod/v0/sessions";
+    private static final String QOD_SESSIONS_PATH = NokiaNacConstants.QOD_SESSIONS_PATH;
     private static final Duration RETRY_DELAY = Duration.ofSeconds(2);
 
     private final WebClient webClient;
@@ -101,14 +104,10 @@ public class NokiaNacQosClientImpl implements NokiaNacQosClient {
     public Mono<Map<String, Object>> createSession(CreateSessionRequestDTO requestDTO) {
 
 
-        // Get OAuth2 access token
         String accessToken = tokenManager.getAccessToken();
-        
-        return webClient.post()
-                .uri(QOD_SESSIONS_PATH)
-                .header("X-RapidAPI-Key", apiKey)
-                .header("X-RapidAPI-Host", host)
-                .header("Authorization", "Bearer " + accessToken)
+        return ((org.springframework.web.reactive.function.client.WebClient.RequestBodySpec) ClientUtil.withOptionalAuth(
+                webClient.post().uri(QOD_SESSIONS_PATH).header("X-RapidAPI-Key", apiKey).header("X-RapidAPI-Host", host),
+                accessToken))
                 .bodyValue(requestDTO)
                 .retrieve()
                 .onStatus(HttpStatusCode::isError, this::handleError)
@@ -135,14 +134,10 @@ public class NokiaNacQosClientImpl implements NokiaNacQosClient {
     public Mono<Map<String, Object>> getSessions() {
         log.debug("Fetching all QoD sessions");
 
-        // Get OAuth2 access token
         String accessToken = tokenManager.getAccessToken();
-        
-        return webClient.get()
-                .uri(QOD_SESSIONS_PATH)
-                .header("X-RapidAPI-Key", apiKey)
-                .header("X-RapidAPI-Host", host)
-                .header("Authorization", "Bearer " + accessToken)
+        return ClientUtil.withOptionalAuth(
+                webClient.get().uri(QOD_SESSIONS_PATH).header("X-RapidAPI-Key", apiKey).header("X-RapidAPI-Host", host),
+                accessToken)
                 .retrieve()
                 .onStatus(HttpStatusCode::isError, this::handleError)
                 .bodyToMono(Map.class)
@@ -168,14 +163,10 @@ public class NokiaNacQosClientImpl implements NokiaNacQosClient {
     public Mono<Map<String, Object>> retrieveSessions(DeviceRequestDTO request) {
 
 
-        // Get OAuth2 access token
         String accessToken = tokenManager.getAccessToken();
-        
-        return webClient.post()
-                .uri(QOD_SESSIONS_PATH)
-                .header("X-RapidAPI-Key", apiKey)
-                .header("X-RapidAPI-Host", host)
-                .header("Authorization", "Bearer " + accessToken)
+        return ((org.springframework.web.reactive.function.client.WebClient.RequestBodySpec) ClientUtil.withOptionalAuth(
+                webClient.post().uri(QOD_SESSIONS_PATH).header("X-RapidAPI-Key", apiKey).header("X-RapidAPI-Host", host),
+                accessToken))
                 .bodyValue(request)
                 .retrieve()
                 .onStatus(HttpStatusCode::isError, this::handleError)
@@ -225,14 +216,10 @@ public class NokiaNacQosClientImpl implements NokiaNacQosClient {
 
         log.debug("Fetching QoD session with ID: {}", sessionId);
 
-        // Get OAuth2 access token
         String accessToken = tokenManager.getAccessToken();
-        
-        return webClient.get()
-                .uri(QOD_SESSIONS_PATH + "/{id}", sessionId)
-                .header("X-RapidAPI-Key", apiKey)
-                .header("X-RapidAPI-Host", host)
-                .header("Authorization", "Bearer " + accessToken)
+        return ClientUtil.withOptionalAuth(
+                webClient.get().uri(QOD_SESSIONS_PATH + "/{id}", sessionId).header("X-RapidAPI-Key", apiKey).header("X-RapidAPI-Host", host),
+                accessToken)
                 .retrieve()
                 .onStatus(HttpStatusCode::isError, this::handleError)
                 .bodyToMono(Map.class)
@@ -271,14 +258,10 @@ public class NokiaNacQosClientImpl implements NokiaNacQosClient {
 
         log.debug("Making POST request to endpoint: {} with body: {}", endpoint, requestBody);
 
-        // Get OAuth2 access token
         String accessToken = tokenManager.getAccessToken();
-        
-        return webClient.post()
-                .uri(endpoint)
-                .header("X-RapidAPI-Key", apiKey)
-                .header("X-RapidAPI-Host", host)
-                .header("Authorization", "Bearer " + accessToken)
+        return ((org.springframework.web.reactive.function.client.WebClient.RequestBodySpec) ClientUtil.withOptionalAuth(
+                webClient.post().uri(endpoint).header("X-RapidAPI-Key", apiKey).header("X-RapidAPI-Host", host),
+                accessToken))
                 .bodyValue(requestBody)
                 .retrieve()
                 .onStatus(HttpStatusCode::isError, this::handleError)

@@ -10,12 +10,13 @@ import reactor.netty.http.client.HttpClient;
 import java.time.Duration;
 
 /**
- * WebClient Configuration for HTTP calls
- * Provides both internal service-to-service and external API (Nokia) WebClient beans
+ * WebClient Configuration for HTTP calls.
+ * Nokia NAC defaults aligned with https://networkascode.nokia.io/docs
  */
 @Configuration
 public class WebClientConfig {
 
+    /** Default per Nokia NAC: https://networkascode.nokia.io/docs */
     @Value("${nokia.nac.base-url:https://network-as-code.p-eu.rapidapi.com}")
     private String nokiaBaseUrl;
 

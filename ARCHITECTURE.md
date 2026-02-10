@@ -24,21 +24,21 @@ The Smart 5G Service Platform is a **microservices-based architecture** that lev
 
 ```
 ┌─────────────────────────────────────────────────────────────────┐
-│                        Client Applications                       │
+│                        Client Applications                      │
 │              (Web, Mobile, IoT Devices, APIs)                   │
 └────────────────────────────┬────────────────────────────────────┘
                              │
                              ▼
 ┌─────────────────────────────────────────────────────────────────┐
-│                      API Gateway (8080)                          │
+│                      API Gateway (8080)                         │
 │  ┌──────────────────────────────────────────────────────────┐   │
 │  │  • Routing & Load Balancing                              │   │
 │  │  • OAuth2 JWT Validation                                 │   │
 │  │  • Rate Limiting                                         │   │
 │  │  • Circuit Breakers                                      │   │
 │  │  • Request/Response Transformation                       │   │
-│  │  • Routes: /auth, /connectivity, /identification,       │   │
-│  │            /location, /device, /decision-engine, /nokia-nac  │   │
+│  │  • Routes: /auth, /connectivity, /identification,        │   │
+│  │        /location, /device, /decision-engine, /nokia-nac  │   │
 │  └──────────────────────────────────────────────────────────┘   │
 └────────────────────────────┬────────────────────────────────────┘
                              │
@@ -54,28 +54,28 @@ The Smart 5G Service Platform is a **microservices-based architecture** that lev
 └──────────────┘    └──────────────┘    └──────────────┘
         │                    │                    │
         ▼                    ▼                    ▼
-┌──────────────┐    ┌──────────────┐    ┌──────────────┐
-│  Location    │    │   Device     │    │   Decision Engine   │
-│  Service     │    │ Management   │    │   Service    │
-│  (8083)      │    │  Service     │    │   (8086)     │
-└──────────────┘    └──────────────┘    └──────────────┘
+┌──────────────┐    ┌──────────────┐    ┌──────────────────┐
+│  Location    │    │   Device     │    │  Decision Engine │
+│  Service     │    │ Management   │    │   Service        │
+│  (8083)      │    │  Service     │    │   (8086)         │
+└──────────────┘    └──────────────┘    └──────────────────┘
         │                    │                    │
         └────────────────────┼────────────────────┘
                              │
                              ▼
         ┌────────────────────────────────────┐
-        │      Shared Module                │
-        │  • Common DTOs                    │
-        │  • Client Interfaces              │
-        │  • Event Producers                │
-        │  • Utilities & Configurations     │
+        │      Shared Module                 │
+        │  • Common DTOs                     │
+        │  • Client Interfaces               │
+        │  • Event Producers                 │
+        │  • Utilities & Configurations      │
         └────────────────────────────────────┘
                              │
                              ▼
         ┌────────────────────────────────────┐
-        │   External Services & APIs          │
+        │   External Services & APIs         │
         │  • Nokia Network as Code (RapidAPI)│
-        │  • Third-party Services             │
+        │  • Third-party Services            │
         └────────────────────────────────────┘
 ```
 

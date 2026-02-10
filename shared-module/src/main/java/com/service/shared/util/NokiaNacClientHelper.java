@@ -22,14 +22,17 @@ public class NokiaNacClientHelper {
     private String rapidApiHost;
 
     /**
-     * Add required headers including OAuth2 Bearer token to a WebClient request
+     * Add required headers (X-RapidAPI-Key, X-RapidAPI-Host). Adds Authorization Bearer only when NAC auth is enabled.
      */
     public WebClient.RequestHeadersSpec<?> addAuthHeaders(WebClient.RequestHeadersSpec<?> requestSpec) {
         String accessToken = tokenManager.getAccessToken();
-        return requestSpec
+        WebClient.RequestHeadersSpec<?> spec = requestSpec
                 .header("X-RapidAPI-Key", rapidApiKey)
-                .header("X-RapidAPI-Host", rapidApiHost)
-                .header("Authorization", "Bearer " + accessToken);
+                .header("X-RapidAPI-Host", rapidApiHost);
+        if (accessToken != null && !accessToken.isEmpty()) {
+            spec = spec.header("Authorization", "Bearer " + accessToken);
+        }
+        return spec;
     }
 
     /**

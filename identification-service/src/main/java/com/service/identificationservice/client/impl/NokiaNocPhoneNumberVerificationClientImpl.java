@@ -2,7 +2,9 @@ package com.service.identificationservice.client.impl;
 
 import com.service.identificationservice.client.NokiaNocPhoneNumberVerificationClient;
 import com.service.shared.dto.request.PhoneVerificationRequest;
+import com.service.shared.constants.NokiaNacConstants;
 import com.service.shared.service.NokiaNacTokenManager;
+import com.service.shared.util.ClientUtil;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.annotation.Qualifier;
@@ -24,10 +26,10 @@ import java.util.Map;
 @Service
 public class NokiaNocPhoneNumberVerificationClientImpl implements NokiaNocPhoneNumberVerificationClient {
 
-    private static final String DEVICE_STATUS_PATH = "https://number-verification.p-eu.rapidapi.com/";
+    private static final String DEVICE_STATUS_PATH = "https://" + NokiaNacConstants.NUMBER_VERIFICATION_HOST + "/";
     private static final String CONNECTIVITY_STATUS_PATH = DEVICE_STATUS_PATH + "verify";
     private static final String PHONE_NUMBER_SHARE = DEVICE_STATUS_PATH + "device-phone-number";
-    private static final String host = "number-verification.nokia.rapidapi.com";
+    private static final String HOST = NokiaNacConstants.NUMBER_VERIFICATION_HOST;
     private static final Duration RETRY_DELAY = Duration.ofSeconds(2);
 
 
@@ -55,14 +57,10 @@ public class NokiaNocPhoneNumberVerificationClientImpl implements NokiaNocPhoneN
 
     @Override
     public Mono<Map<String, Object>> verifyPhoneNumber(PhoneVerificationRequest request) {
-        // Get OAuth2 access token
         String accessToken = tokenManager.getAccessToken();
-        
-        return webClient.post()
-                .uri(CONNECTIVITY_STATUS_PATH)
-                .header("X-RapidAPI-Key", apiKey)
-                .header("X-RapidAPI-Host", host)
-                .header("Authorization", "Bearer " + accessToken)
+        return ((org.springframework.web.reactive.function.client.WebClient.RequestBodySpec) ClientUtil.withOptionalAuth(
+                webClient.post().uri(CONNECTIVITY_STATUS_PATH).header("X-RapidAPI-Key", apiKey).header("X-RapidAPI-Host", HOST),
+                accessToken))
                 .bodyValue(request)
                 .retrieve()
                 .onStatus(HttpStatusCode::isError, this::handleError)
@@ -86,14 +84,10 @@ public class NokiaNocPhoneNumberVerificationClientImpl implements NokiaNocPhoneN
 
     @Override
     public Mono<Map<String, Object>> sharePhoneNumber() {
-        // Get OAuth2 access token
         String accessToken = tokenManager.getAccessToken();
-        
-        return webClient.get()
-                .uri(CONNECTIVITY_STATUS_PATH)
-                .header("X-RapidAPI-Key", apiKey)
-                .header("X-RapidAPI-Host", host)
-                .header("Authorization", "Bearer " + accessToken)
+        return ClientUtil.withOptionalAuth(
+                webClient.get().uri(CONNECTIVITY_STATUS_PATH).header("X-RapidAPI-Key", apiKey).header("X-RapidAPI-Host", HOST),
+                accessToken)
                 .retrieve()
                 .onStatus(HttpStatusCode::isError, this::handleError)
                 .bodyToMono(Map.class)

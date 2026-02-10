@@ -8,6 +8,7 @@
       <module fileurl="file://$PROJECT_DIR$/.idea/modules/1681854178/auth-service.shared-module.main.iml" filepath="$PROJECT_DIR$/.idea/modules/1681854178/auth-service.shared-module.main.iml" />
       <module fileurl="file://$PROJECT_DIR$/.idea/modules/connectivityService.main.iml" filepath="$PROJECT_DIR$/.idea/modules/connectivityService.main.iml" />
       <module fileurl="file://$PROJECT_DIR$/.idea/modules/1681854178/connectivityService.shared-module.main.iml" filepath="$PROJECT_DIR$/.idea/modules/1681854178/connectivityService.shared-module.main.iml" />
+      <module fileurl="file://$PROJECT_DIR$/.idea/modules/decision-engine-service.main.iml" filepath="$PROJECT_DIR$/.idea/modules/decision-engine-service.main.iml" />
       <module fileurl="file://$PROJECT_DIR$/.idea/modules/1681854178/decision-engine-service.shared-module.main.iml" filepath="$PROJECT_DIR$/.idea/modules/1681854178/decision-engine-service.shared-module.main.iml" />
       <module fileurl="file://$PROJECT_DIR$/.idea/modules/deviceManagementService.main.iml" filepath="$PROJECT_DIR$/.idea/modules/deviceManagementService.main.iml" />
       <module fileurl="file://$PROJECT_DIR$/.idea/modules/1681854178/deviceManagementService.shared-module.main.iml" filepath="$PROJECT_DIR$/.idea/modules/1681854178/deviceManagementService.shared-module.main.iml" />
